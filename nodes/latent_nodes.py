@@ -1,21 +1,30 @@
+"""
+Moser Latent Nodes - Improved latent manipulation nodes.
+"""
+
 import torch
 
-class SetLatentNoiseMaskImproved:
+
+class MoserSetLatentNoiseMask:
+    """Set a noise mask on latent samples with improved error handling."""
+    
     @classmethod
     def INPUT_TYPES(s):
-        return {"required": {"samples": ("LATENT",)},
-                "optional": {"mask": ("MASK",)}}
+        return {
+            "required": {"samples": ("LATENT",)},
+            "optional": {"mask": ("MASK",)}
+        }
+    
     RETURN_TYPES = ("LATENT", "STRING")
     RETURN_NAMES = ("LATENT", "STATUS")
     FUNCTION = "set_mask"
-    CATEGORY = "Moser/Latent"
+    CATEGORY = "Moser"
 
     def set_mask(self, samples, mask=None):
         s = samples.copy()
         status_message = "Noise mask not added"
         
         if mask is None:
-            # If no mask is provided, return the original samples
             return (s, status_message)
         
         # Check if mask is empty or has zero dimensions
@@ -41,7 +50,10 @@ class SetLatentNoiseMaskImproved:
         
         return (s, status_message)
 
-class SetLatentNoiseMaskImprovedWithStatus:
+
+class MoserSetLatentNoiseMaskWithStatus:
+    """Set a noise mask on latent samples with status display widget."""
+    
     @classmethod
     def INPUT_TYPES(s):
         return {
@@ -52,9 +64,10 @@ class SetLatentNoiseMaskImprovedWithStatus:
             "optional": {"mask": ("MASK",)},
             "hidden": {"unique_id": "UNIQUE_ID", "extra_pnginfo": "EXTRA_PNGINFO"},
         }
+    
     RETURN_TYPES = ("LATENT", "STRING")
     FUNCTION = "set_mask"
-    CATEGORY = "Moser/Latent"
+    CATEGORY = "Moser"
     OUTPUT_NODE = True
     OUTPUT_IS_LIST = (False, True)
 
@@ -90,14 +103,23 @@ class SetLatentNoiseMaskImprovedWithStatus:
 
         return {"ui": {"text": status_message}, "result": (s, [status_message])}
 
-# Keep the original SetLatentNoiseMaskImproved class
+
+# Keep old names as aliases for backwards compatibility
+SetLatentNoiseMaskImproved = MoserSetLatentNoiseMask
+SetLatentNoiseMaskImprovedWithStatus = MoserSetLatentNoiseMaskWithStatus
+
 
 NODE_CLASS_MAPPINGS = {
-    "SetLatentNoiseMaskImproved": SetLatentNoiseMaskImproved,
-    "SetLatentNoiseMaskImprovedWithStatus": SetLatentNoiseMaskImprovedWithStatus
+    "MoserSetLatentNoiseMask": MoserSetLatentNoiseMask,
+    "MoserSetLatentNoiseMaskWithStatus": MoserSetLatentNoiseMaskWithStatus,
+    # Keep old mappings for backwards compatibility
+    "SetLatentNoiseMaskImproved": MoserSetLatentNoiseMask,
+    "SetLatentNoiseMaskImprovedWithStatus": MoserSetLatentNoiseMaskWithStatus,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "SetLatentNoiseMaskImproved": "Set Latent Noise Mask (Improved)",
-    "SetLatentNoiseMaskImprovedWithStatus": "Set Latent Noise Mask (Improved with Status)"
+    "MoserSetLatentNoiseMask": "Moser Set Latent Noise Mask",
+    "MoserSetLatentNoiseMaskWithStatus": "Moser Set Latent Noise Mask (With Status)",
+    "SetLatentNoiseMaskImproved": "Set Latent Noise Mask Improved (Legacy)",
+    "SetLatentNoiseMaskImprovedWithStatus": "Set Latent Noise Mask Improved With Status (Legacy)",
 }

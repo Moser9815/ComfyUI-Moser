@@ -1,11 +1,16 @@
+"""
+Moser Segs Compare - Compare and subtract segmentation masks.
+"""
+
 import numpy as np
 import logging
 
-# Set up logging
-logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
-class SegsCompare:
+
+class MoserSegsCompare:
+    """Compare two segmentation results and subtract overlapping areas."""
+    
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -70,10 +75,18 @@ class SegsCompare:
         logger.debug(f"Number of remaining segments: {len(remaining_segs)}")
         return (original_segs, remaining_segs)
 
+
+# Keep old name as alias for backwards compatibility
+SegsCompare = MoserSegsCompare
+
+
 NODE_CLASS_MAPPINGS = {
-    "SegsCompare": SegsCompare
+    "MoserSegsCompare": MoserSegsCompare,
+    # Keep old mapping for backwards compatibility
+    "SegsCompare": MoserSegsCompare,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "SegsCompare": "Compare Segs"
-} 
+    "MoserSegsCompare": "Moser Segs Compare",
+    "SegsCompare": "Compare Segs (Legacy)",
+}

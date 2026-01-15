@@ -1,3 +1,7 @@
+"""
+Moser Civitai Image Saver - Save images with Civitai-compatible metadata.
+"""
+
 import os
 import json
 import folder_paths
@@ -10,15 +14,15 @@ import piexif.helper
 import comfy.sd
 import logging
 
-# Set up logging
-logging.basicConfig(level=logging.DEBUG)
+from .prompt_metadata_extractor import PromptMetadataExtractor
+from .utils import get_sha256
+
 logger = logging.getLogger(__name__)
 
-# Import from local files
-from .prompt_metadata_extractor import PromptMetadataExtractor
-from .utils import get_sha256, civitai_embedding_key_name, civitai_lora_key_name, full_embedding_path_for, full_lora_path_for
 
-class CivitaiImageSaver:
+class MoserCivitaiImageSaver:
+    """Save images with Civitai-compatible generation metadata."""
+    
     def __init__(self):
         self.output_dir = folder_paths.output_directory
         self.civitai_sampler_map = {
@@ -96,27 +100,20 @@ class CivitaiImageSaver:
         ckpt_path = folder_paths.get_full_path("checkpoints", Checkpoint)
 
         modelhash = self.get_sha256(ckpt_path)[:10] if ckpt_path else ""
-        logger.debug(f"Model hash: {modelhash}")
 
         metadata_extractor = PromptMetadataExtractor([positive, negative])
         embeddings = metadata_extractor.get_embeddings()
         loras = metadata_extractor.get_loras()
-        logger.debug(f"Extracted embeddings: {embeddings}")
-        logger.debug(f"Extracted LoRAs: {loras}")
 
         civitai_sampler_name = self.get_civitai_sampler_name(Sampler.replace('_gpu', ''), Scheduler)
-        logger.debug(f"Civitai sampler name: {civitai_sampler_name}")
 
         extension_hashes = json.dumps(embeddings | loras | {"model": modelhash})
-        logger.debug(f"Extension hashes: {extension_hashes}")
 
         basemodelname = self.parse_checkpoint_name_without_extension(Checkpoint)
-        logger.debug(f"Base model name: {basemodelname}")
 
         positive_a111_params = self.handle_whitespace(positive)
         negative_a111_params = f"\nNegative prompt: {self.handle_whitespace(negative)}"
         a111_params = f"{positive_a111_params}{negative_a111_params}\nSteps: {steps}, Sampler: {civitai_sampler_name}, CFG scale: {cfg}, Seed: {seed_value}, Size: {width}x{height}, Model hash: {modelhash}, Model: {basemodelname}, Hashes: {extension_hashes}, Version: ComfyUI"
-        logger.debug(f"A1111 parameters: {a111_params}")
 
         output_path = os.path.join(self.output_dir, path)
 
@@ -176,40 +173,12 @@ class CivitaiImageSaver:
             return f"{sampler_name}_{scheduler}" if scheduler != 'normal' else sampler_name
 
     @staticmethod
-    def make_filename(filename, seed, modelname, counter, time_format, sampler_name, steps, cfg, scheduler, denoise):
-        filename = filename.replace("%date", CivitaiImageSaver.get_timestamp("%Y-%m-%d"))
-        filename = filename.replace("%time", CivitaiImageSaver.get_timestamp(time_format))
-        filename = filename.replace("%model", CivitaiImageSaver.parse_checkpoint_name(modelname))
-        filename = filename.replace("%seed", str(seed))
-        filename = filename.replace("%counter", str(counter))
-        filename = filename.replace("%sampler_name", sampler_name)
-        filename = filename.replace("%steps", str(steps))
-        filename = filename.replace("%cfg", str(cfg))
-        filename = filename.replace("%scheduler", scheduler)
-        filename = filename.replace("%basemodelname", CivitaiImageSaver.parse_checkpoint_name_without_extension(modelname))
-        filename = filename.replace("%denoise", str(denoise))
-        return CivitaiImageSaver.get_timestamp(time_format) if filename == "" else filename
-
-    @staticmethod
-    def make_pathname(path, seed, modelname, counter, time_format, sampler_name, steps, cfg, scheduler, denoise):
-        return CivitaiImageSaver.make_filename(path, seed, modelname, counter, time_format, sampler_name, steps, cfg, scheduler, denoise)
-
-    @staticmethod
-    def get_timestamp(time_format):
-        now = datetime.now()
-        try:
-            timestamp = now.strftime(time_format)
-        except:
-            timestamp = now.strftime("%Y-%m-%d-%H%M%S")
-        return timestamp
-
-    @staticmethod
     def parse_checkpoint_name(ckpt_name):
         return os.path.basename(ckpt_name)
 
     @staticmethod
     def parse_checkpoint_name_without_extension(ckpt_name):
-        return os.path.splitext(CivitaiImageSaver.parse_checkpoint_name(ckpt_name))[0]
+        return os.path.splitext(MoserCivitaiImageSaver.parse_checkpoint_name(ckpt_name))[0]
 
     @staticmethod
     def handle_whitespace(string):
@@ -231,10 +200,18 @@ class CivitaiImageSaver:
         except Exception as e:
             print(f'Failed to save workflow as json due to: {e}, proceeding with the remainder of saving execution')
 
+
+# Keep old name as alias for backwards compatibility
+CivitaiImageSaver = MoserCivitaiImageSaver
+
+
 NODE_CLASS_MAPPINGS = {
-    "CivitaiImageSaver": CivitaiImageSaver
+    "MoserCivitaiImageSaver": MoserCivitaiImageSaver,
+    # Keep old mapping for backwards compatibility
+    "CivitaiImageSaver": MoserCivitaiImageSaver,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "CivitaiImageSaver": "Civitai Image Saver"
+    "MoserCivitaiImageSaver": "Moser Civitai Image Saver",
+    "CivitaiImageSaver": "Civitai Image Saver (Legacy)",
 }

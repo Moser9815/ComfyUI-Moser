@@ -1,9 +1,14 @@
+"""
+Moser Value Override - Load specific values from CSV files.
+"""
+
 import csv
 from pathlib import Path
 import folder_paths
 
-class ValueOverrideNode:
-    """Load a specific value from a CSV file based on prompt number and column name"""
+
+class MoserValueOverride:
+    """Load a specific value from a CSV file based on prompt number and column name."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -18,7 +23,7 @@ class ValueOverrideNode:
                 csv_files.extend([f.name for f in input_dir.glob("*.csv")])
         
         if not csv_files:
-            print("No CSV files found in the styles folder or Sketchbook. Place at least one csv file in ComfyUI/styles/ or C:\\Users\\rober\\OneDrive\\Documents\\Sketchbook\\")
+            print("No CSV files found in the styles folder or Sketchbook.")
             csv_files = [""]
 
         return {
@@ -29,8 +34,7 @@ class ValueOverrideNode:
             }
         }
 
-    CATEGORY = "Value Override"
-
+    CATEGORY = "Moser"
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("value",)
     FUNCTION = "get_value"
@@ -54,7 +58,6 @@ class ValueOverrideNode:
 
         if not file_path:
             print(f"CSV file '{csv_file}' not found in any of the search directories.")
-            print(f"Searched directories: {[str(d) for d in input_dirs]}")
             return ("",)
 
         try:
@@ -70,10 +73,18 @@ class ValueOverrideNode:
         
         return ("",)
 
+
+# Keep old name as alias for backwards compatibility
+ValueOverrideNode = MoserValueOverride
+
+
 NODE_CLASS_MAPPINGS = {
-    'ValueOverrideNode': ValueOverrideNode
+    'MoserValueOverride': MoserValueOverride,
+    # Keep old mapping for backwards compatibility
+    'ValueOverrideNode': MoserValueOverride,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    'ValueOverrideNode': 'Value Override Node'
+    'MoserValueOverride': 'Moser Value Override',
+    'ValueOverrideNode': 'Value Override Node (Legacy)',
 }

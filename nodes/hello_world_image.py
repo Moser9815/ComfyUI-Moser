@@ -1,3 +1,7 @@
+"""
+Moser Contact Sheet - Generate a contact sheet with image and metadata.
+"""
+
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import torch
 import numpy as np
@@ -5,7 +9,10 @@ import os
 import textwrap
 from datetime import datetime
 
-class HelloWorldImageNode:
+
+class MoserContactSheet:
+    """Generate a contact sheet layout with image and generation metadata."""
+    
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -56,7 +63,7 @@ class HelloWorldImageNode:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "process"
-    CATEGORY = "Moser/Savers"
+    CATEGORY = "Moser"
 
     @staticmethod
     def process(image, prompt, negative, font_size, color, name, prompt_number,
@@ -92,8 +99,6 @@ class HelloWorldImageNode:
         new_image = Image.new("RGB", (page_width, page_height), "white")
         draw = ImageDraw.Draw(new_image)
 
-        # Remove grid lines drawing code
-
         try:
             font_path = "C:\\Windows\\Fonts\\arial.ttf"
             font_bold_path = "C:\\Windows\\Fonts\\arialbd.ttf"
@@ -102,8 +107,6 @@ class HelloWorldImageNode:
         except IOError:
             font = ImageFont.load_default()
             font_bold = ImageFont.load_default()
-
-        # Remove draw_rounded_rectangle function as it's no longer needed
 
         def wrap_and_draw_text(text, start_x, start_y, max_width, font, font_bold, fill_color, max_height=None, line_spacing=4):
             if text.startswith("Positive:") or text.startswith("Negative:"):
@@ -144,7 +147,7 @@ class HelloWorldImageNode:
         # Load fonts
         try:
             name_font = ImageFont.truetype(font_bold_path, 60)
-            prompt_number_font = ImageFont.truetype(font_path, 60)  # Not bold, size 60
+            prompt_number_font = ImageFont.truetype(font_path, 60)
             regular_font = ImageFont.truetype(font_path, font_size)
         except IOError:
             name_font = ImageFont.load_default()
@@ -158,7 +161,7 @@ class HelloWorldImageNode:
             y += name_font.getsize(line)[1] + 5
 
         # Draw prompt number with larger, non-bold font
-        y += 10  # Add some space after the name
+        y += 10
         draw.text((border + padding, y), prompt_number, font=prompt_number_font, fill="white")
 
         # Add date and time at the bottom of the black box, centered horizontally
@@ -185,36 +188,26 @@ class HelloWorldImageNode:
         # Draw outline around the group of name, positive, and negative boxes
         draw.rectangle([border, border, page_width - border, border + first_row_height], outline="black", width=2)
 
-        # Update draw_info_box function
         def draw_info_box(title, info, x, y, width, height):
-            # Create the box image
             box_image = Image.new('RGBA', (width, height), (255, 255, 255, 255))
             box_draw = ImageDraw.Draw(box_image)
             
-            # Calculate the maximum height for rotated text (which is the width of the box)
-            max_text_height = width - 20  # Leave some padding
-            
-            # Create a temporary image for all text
+            max_text_height = width - 20
             text_image = Image.new('RGBA', (height, max_text_height), (255, 255, 255, 0))
             text_draw = ImageDraw.Draw(text_image)
             
-            # Draw title with larger font
             title_font = ImageFont.truetype(font_bold_path, int(font_size * 1.5))
             text_draw.text((0, 0), title, font=title_font, fill="black")
             y_offset = title_font.getsize(title)[1] + 10
             
-            # Draw info
             for item in info:
                 heading, value = item.split(': ', 1)
-                if value.strip():  # Only draw if the value is not empty
+                if value.strip():
                     heading += ':'
-                    
-                    # Draw heading in bold
                     text_draw.text((0, y_offset), heading, font=font_bold, fill="black")
                     heading_width = font_bold.getsize(heading)[0]
                     
-                    # Clip and draw value
-                    max_value_width = height - heading_width - 10  # Leave some padding
+                    max_value_width = height - heading_width - 10
                     clipped_value = value
                     while font.getsize(clipped_value)[0] > max_value_width and len(clipped_value) > 0:
                         clipped_value = clipped_value[:-1]
@@ -224,16 +217,9 @@ class HelloWorldImageNode:
                     text_draw.text((heading_width, y_offset), ' ' + clipped_value, font=font, fill="black")
                     y_offset += font.getsize(clipped_value)[1] + 5
             
-            # Rotate the text image
             rotated_text = text_image.rotate(90, expand=True)
-            
-            # Paste the rotated text onto the box image, moved up by 20 pixels
             box_image.paste(rotated_text, (10, -10), rotated_text)
-            
-            # Paste the box image onto the main image
             new_image.paste(box_image, (x, y), box_image)
-            
-            # Draw a line along the bottom edge of the cell
             draw.line([(x, y + height), (x + width, y + height)], fill="black", width=1)
 
         # Draw Initial, Refiner, and Flux boxes
@@ -299,12 +285,18 @@ class HelloWorldImageNode:
         
         return (output_image,)
 
-# Node class mappings
+
+# Keep old name as alias for backwards compatibility
+HelloWorldImageNode = MoserContactSheet
+
+
 NODE_CLASS_MAPPINGS = {
-    'HelloWorldImageNode': HelloWorldImageNode
+    'MoserContactSheet': MoserContactSheet,
+    # Keep old mapping for backwards compatibility
+    'HelloWorldImageNode': MoserContactSheet,
 }
 
-# Node display name mappings
 NODE_DISPLAY_NAME_MAPPINGS = {
-    'HelloWorldImageNode': 'Hello World Image Node'
+    'MoserContactSheet': 'Moser Contact Sheet',
+    'HelloWorldImageNode': 'Hello World Image Node (Legacy)',
 }

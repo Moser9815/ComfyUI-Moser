@@ -1,6 +1,13 @@
+"""
+Moser Extract Positive Prompt - Extract positive prompt from workflow metadata.
+"""
+
 import json
 
-class ExtractPositivePrompt:
+
+class MoserExtractPositivePrompt:
+    """Extract positive prompt from workflow metadata JSON."""
+    
     @classmethod
     def INPUT_TYPES(s):
         return {
@@ -13,7 +20,7 @@ class ExtractPositivePrompt:
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("extracted_prompt", "label")
     FUNCTION = "extract"
-    CATEGORY = "utils"
+    CATEGORY = "Moser"
 
     def extract(self, metadata_string, output_label):
         try:
@@ -52,10 +59,18 @@ class ExtractPositivePrompt:
         except Exception as e:
             return f"Error processing metadata: {str(e)}", output_label
 
+
+# Keep old name as alias for backwards compatibility
+ExtractPositivePrompt = MoserExtractPositivePrompt
+
+
 NODE_CLASS_MAPPINGS = {
-    "ExtractPositivePrompt": ExtractPositivePrompt
+    "MoserExtractPositivePrompt": MoserExtractPositivePrompt,
+    # Keep old mapping for backwards compatibility
+    "ExtractPositivePrompt": MoserExtractPositivePrompt,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "ExtractPositivePrompt": "Extract Positive Prompt"
+    "MoserExtractPositivePrompt": "Moser Extract Positive Prompt",
+    "ExtractPositivePrompt": "Extract Positive Prompt (Legacy)",
 }
