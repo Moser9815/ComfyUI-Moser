@@ -717,16 +717,19 @@ class MoserVideoCombine:
                     os.remove(intermediate)
         
         # Copy the final video to temp directory for preview (since Playground is outside ComfyUI)
-        preview_subfolder = ""
         preview_type = "temp"
+        preview_subfolder = ""
         if save_output and output_files:
             temp_dir = folder_paths.get_temp_directory()
             final_file = output_files[-1]
             temp_preview_path = os.path.join(temp_dir, file)
             try:
                 shutil.copy2(final_file, temp_preview_path)
+                logger.info(f"Copied video to temp for preview: {temp_preview_path}")
             except Exception as e:
                 logger.warn(f"Could not copy video to temp for preview: {e}")
+        
+        logger.info(f"Preview info - filename: {file}, subfolder: {preview_subfolder}, type: {preview_type}")
         
         # Copy the final video and PNG metadata to "New" folder in Playground if enabled
         if save_to_new_folder and output_files:
