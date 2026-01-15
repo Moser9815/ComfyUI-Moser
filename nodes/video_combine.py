@@ -410,6 +410,9 @@ class MoserVideoCombine:
             "optional": {
                 "audio": ("AUDIO",),
                 "vae": ("VAE",),
+                "image_positive_prompt": ("STRING", {"default": "", "multiline": True}),
+                "image_negative_prompt": ("STRING", {"default": "", "multiline": True}),
+                "motion_positive_prompt": ("STRING", {"default": "", "multiline": True}),
             },
             "hidden": ContainsAll({
                 "prompt": "PROMPT",
@@ -441,6 +444,9 @@ class MoserVideoCombine:
         unique_id=None,
         manual_format_widgets=None,
         vae=None,
+        image_positive_prompt="",
+        image_negative_prompt="",
+        motion_positive_prompt="",
         **kwargs
     ):
         if latents is not None:
@@ -505,6 +511,17 @@ class MoserVideoCombine:
         else:
             extra_options = {}
         metadata.add_text("CreationTime", datetime.datetime.now().isoformat(" ")[:19])
+        
+        # Add custom prompt metadata (to both PNG and video)
+        if image_positive_prompt:
+            metadata.add_text("image_positive_prompt", image_positive_prompt)
+            video_metadata["image_positive_prompt"] = image_positive_prompt
+        if image_negative_prompt:
+            metadata.add_text("image_negative_prompt", image_negative_prompt)
+            video_metadata["image_negative_prompt"] = image_negative_prompt
+        if motion_positive_prompt:
+            metadata.add_text("motion_positive_prompt", motion_positive_prompt)
+            video_metadata["motion_positive_prompt"] = motion_positive_prompt
 
         output_process = None
 
@@ -711,7 +728,7 @@ class MoserVideoCombine:
             except Exception as e:
                 logger.warn(f"Could not copy video to temp for preview: {e}")
         
-        # Copy the final video to "New" folder in Playground if enabled
+        # Copy the final video and PNG metadata to "New" folder in Playground if enabled
         if save_to_new_folder and output_files:
             new_folder = os.path.join(self.PLAYGROUND_VIDEOS_DIR, "New")
             os.makedirs(new_folder, exist_ok=True)
@@ -719,6 +736,11 @@ class MoserVideoCombine:
             new_folder_path = os.path.join(new_folder, os.path.basename(final_file))
             try:
                 shutil.copy2(final_file, new_folder_path)
+                # Also copy the PNG metadata file if it exists
+                png_metadata_path = os.path.join(full_output_folder, first_image_file)
+                if os.path.exists(png_metadata_path):
+                    new_png_path = os.path.join(new_folder, first_image_file)
+                    shutil.copy2(png_metadata_path, new_png_path)
                 logger.info(f"Copied video to New folder: {new_folder_path}")
             except Exception as e:
                 logger.warn(f"Could not copy video to New folder: {e}")
