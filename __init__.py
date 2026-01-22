@@ -24,6 +24,11 @@ from .nodes import segs_compare
 from .nodes import image_fallback
 from .nodes import lora_string_loader
 from .nodes import video_combine
+from .nodes import lora_loader
+from .nodes import lora_stack
+from .nodes import power_lora_loader
+from .nodes import power_lora_simple
+from .nodes import progress_reporter
 
 # Aggregate all node class mappings
 NODE_CLASS_MAPPINGS = {
@@ -45,6 +50,11 @@ NODE_CLASS_MAPPINGS = {
     **image_fallback.NODE_CLASS_MAPPINGS,
     **lora_string_loader.NODE_CLASS_MAPPINGS,
     **video_combine.NODE_CLASS_MAPPINGS,
+    **lora_loader.NODE_CLASS_MAPPINGS,
+    **lora_stack.NODE_CLASS_MAPPINGS,
+    **power_lora_loader.NODE_CLASS_MAPPINGS,
+    **power_lora_simple.NODE_CLASS_MAPPINGS,
+    **progress_reporter.NODE_CLASS_MAPPINGS,
 }
 
 # Aggregate all display name mappings
@@ -67,6 +77,11 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **image_fallback.NODE_DISPLAY_NAME_MAPPINGS,
     **lora_string_loader.NODE_DISPLAY_NAME_MAPPINGS,
     **video_combine.NODE_DISPLAY_NAME_MAPPINGS,
+    **lora_loader.NODE_DISPLAY_NAME_MAPPINGS,
+    **lora_stack.NODE_DISPLAY_NAME_MAPPINGS,
+    **power_lora_loader.NODE_DISPLAY_NAME_MAPPINGS,
+    **power_lora_simple.NODE_DISPLAY_NAME_MAPPINGS,
+    **progress_reporter.NODE_DISPLAY_NAME_MAPPINGS,
 }
 
 # Tell ComfyUI where our JavaScript files are located

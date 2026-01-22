@@ -389,6 +389,89 @@ class MoserVideoCombine:
     # Playground Videos base directory
     PLAYGROUND_VIDEOS_DIR = r"C:\Users\rober\OneDrive\Documents\Playground\Videos"
     
+    # Path to the styles JSON file (same as MoserStylesFull)
+    STYLES_FILE = Path(r"C:\Users\rober\OneDrive\Documents\Playground\Styles\styles.json")
+    
+    def _get_prompts_from_moser_styles_full(
+        self, 
+        prompt_data: dict, 
+        image_positive: str, 
+        image_negative: str, 
+        motion_positive: str
+    ) -> tuple:
+        """
+        If any prompt inputs are empty, try to find MoserStylesFull node in the workflow
+        and extract the prompt values from the styles.json file using the prompt number.
+        
+        Returns: (image_positive, image_negative, motion_positive)
+        """
+        # If all prompts are already provided, no need to look up
+        if image_positive and image_negative and motion_positive:
+            return image_positive, image_negative, motion_positive
+        
+        try:
+            # Find MoserStylesFull or MoserStylesFullDisplay node in the prompt data
+            moser_node = None
+            for node_id, node_data in prompt_data.items():
+                if not isinstance(node_data, dict):
+                    continue
+                class_type = node_data.get('class_type', '')
+                if class_type in ('MoserStylesFull', 'MoserStylesFullDisplay'):
+                    moser_node = node_data
+                    break
+            
+            if moser_node is None:
+                logger.debug("No MoserStylesFull node found in workflow")
+                return image_positive, image_negative, motion_positive
+            
+            # Get the prompt number from the node's inputs
+            inputs = moser_node.get('inputs', {})
+            prompt_number = inputs.get('next_prompt')
+            
+            if prompt_number is None:
+                logger.debug("MoserStylesFull node has no next_prompt value")
+                return image_positive, image_negative, motion_positive
+            
+            # Load the style from styles.json
+            if not self.STYLES_FILE.exists():
+                logger.warn(f"Styles file not found: {self.STYLES_FILE}")
+                return image_positive, image_negative, motion_positive
+            
+            with open(self.STYLES_FILE, 'r', encoding='utf-8') as f:
+                styles_data = json.load(f)
+            
+            # Find the style by number
+            style = None
+            for s in styles_data.get('styles', []):
+                if s.get('number') == prompt_number:
+                    style = s
+                    break
+            
+            if style is None:
+                logger.debug(f"Style #{prompt_number} not found in styles.json")
+                return image_positive, image_negative, motion_positive
+            
+            # Fill in missing prompts from the style
+            if not image_positive:
+                image_positive = style.get('positive', '')
+                if image_positive:
+                    logger.info(f"Auto-filled image_positive_prompt from MoserStylesFull #{prompt_number}")
+            
+            if not image_negative:
+                image_negative = style.get('negative', '')
+                if image_negative:
+                    logger.info(f"Auto-filled image_negative_prompt from MoserStylesFull #{prompt_number}")
+            
+            if not motion_positive:
+                motion_positive = style.get('motion', '')
+                if motion_positive:
+                    logger.info(f"Auto-filled motion_positive_prompt from MoserStylesFull #{prompt_number}")
+            
+        except Exception as e:
+            logger.warn(f"Error getting prompts from MoserStylesFull: {e}")
+        
+        return image_positive, image_negative, motion_positive
+    
     @classmethod
     def INPUT_TYPES(s):
         ffmpeg_formats, format_widgets = get_video_formats()
@@ -410,9 +493,9 @@ class MoserVideoCombine:
             "optional": {
                 "audio": ("AUDIO",),
                 "vae": ("VAE",),
-                "image_positive_prompt": ("STRING", {"default": "", "multiline": True}),
-                "image_negative_prompt": ("STRING", {"default": "", "multiline": True}),
-                "motion_positive_prompt": ("STRING", {"default": "", "multiline": True}),
+                "image_positive_prompt": ("STRING", {"default": "", "multiline": False}),
+                "image_negative_prompt": ("STRING", {"default": "", "multiline": False}),
+                "motion_positive_prompt": ("STRING", {"default": "", "multiline": False}),
             },
             "hidden": ContainsAll({
                 "prompt": "PROMPT",
@@ -461,6 +544,16 @@ class MoserVideoCombine:
 
         if isinstance(images, torch.Tensor) and images.size(0) == 0:
             return ((save_output, []),)
+        
+        # Auto-populate prompts from MoserStylesFull if inputs are empty
+        if prompt is not None:
+            image_positive_prompt, image_negative_prompt, motion_positive_prompt = \
+                self._get_prompts_from_moser_styles_full(
+                    prompt, 
+                    image_positive_prompt, 
+                    image_negative_prompt, 
+                    motion_positive_prompt
+                )
         num_frames = len(images)
         pbar = ProgressBar(num_frames)
         if vae is not None:
