@@ -29,6 +29,7 @@ from .nodes import lora_stack
 from .nodes import power_lora_loader
 from .nodes import power_lora_simple
 from .nodes import progress_reporter
+from .nodes import text_embed
 
 # Aggregate all node class mappings
 NODE_CLASS_MAPPINGS = {
@@ -55,6 +56,7 @@ NODE_CLASS_MAPPINGS = {
     **power_lora_loader.NODE_CLASS_MAPPINGS,
     **power_lora_simple.NODE_CLASS_MAPPINGS,
     **progress_reporter.NODE_CLASS_MAPPINGS,
+    **text_embed.NODE_CLASS_MAPPINGS,
 }
 
 # Aggregate all display name mappings
@@ -82,6 +84,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **power_lora_loader.NODE_DISPLAY_NAME_MAPPINGS,
     **power_lora_simple.NODE_DISPLAY_NAME_MAPPINGS,
     **progress_reporter.NODE_DISPLAY_NAME_MAPPINGS,
+    **text_embed.NODE_DISPLAY_NAME_MAPPINGS,
 }
 
 # Tell ComfyUI where our JavaScript files are located

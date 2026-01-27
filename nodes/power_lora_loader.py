@@ -4,6 +4,7 @@ Standalone implementation with dynamic inputs and random strength support.
 """
 
 import random
+import re
 import folder_paths
 from nodes import LoraLoader
 from typing import Optional, Tuple, Any, List, Dict
@@ -21,14 +22,23 @@ class FlexibleOptionalInputType(dict):
     """
     def __init__(self, any_type_str="*"):
         self.any_type_str = any_type_str
-        super().__init__()
+        # Add explicit inputs that should always be available
+        super().__init__({
+            "Style Import": ("STRING", {"forceInput": True}),
+        })
     
     def __getitem__(self, key):
+        # Return explicit keys if they exist
+        if key in dict.keys(self):
+            return dict.__getitem__(self, key)
         # Return a tuple with our any type for unknown keys
         return (self.any_type_str,)
     
     def __contains__(self, key):
-        # We accept any key
+        # Reject the old style_import key to prevent duplicates
+        if key == "style_import":
+            return False
+        # We accept any other key
         return True
 
 
@@ -54,6 +64,33 @@ def get_lora_by_filename(filename, log_node=None):
     return None
 
 
+def parse_lora_string(lora_string: str) -> List[Dict[str, Any]]:
+    """
+    Parse a lora string in the format: <lora:filename:weight>, <lora:filename:weight>
+    Returns a list of dicts with 'name' and 'weight' keys.
+    """
+    if not lora_string or not lora_string.strip():
+        return []
+    
+    results = []
+    # Match <lora:name:weight> pattern - weight can be int or float
+    pattern = r'<lora:([^:>]+):([^>]+)>'
+    matches = re.findall(pattern, lora_string)
+    
+    for name, weight_str in matches:
+        try:
+            weight = float(weight_str)
+            results.append({
+                'name': name.strip(),
+                'weight': weight
+            })
+        except ValueError:
+            print(f"[parse_lora_string] Invalid weight '{weight_str}' for lora '{name}'")
+            continue
+    
+    return results
+
+
 class MoserPowerLoraLoader:
     """
     Powerful, flexible node to add multiple loras with optional random strength.
@@ -62,6 +99,7 @@ class MoserPowerLoraLoader:
     - Add unlimited loras via UI button
     - Each lora can have fixed or random strength
     - Right-click on lora for options (toggle, delete, move)
+    - Accept lora_string input (e.g., from Moser Styles Full "Image Loras")
     - Outputs LORA_STACK for use with MoserLoraApply
     """
     
@@ -72,7 +110,7 @@ class MoserPowerLoraLoader:
     def INPUT_TYPES(cls):
         return {
             "required": {},
-            "optional": FlexibleOptionalInputType(),
+            "optional": FlexibleOptionalInputType("*"),
             "hidden": {},
         }
     
@@ -81,9 +119,39 @@ class MoserPowerLoraLoader:
     FUNCTION = "build_lora_stack"
     
     def build_lora_stack(self, **kwargs):
-        """Build a lora stack from the dynamic inputs provided by the UI."""
+        """Build a lora stack from the dynamic inputs provided by the UI and Style Import input."""
         stack = []
         
+        # Debug: log what we received
+        print(f"[MoserPowerLoraLoader] Received kwargs keys: {list(kwargs.keys())}")
+        for k, v in kwargs.items():
+            print(f"[MoserPowerLoraLoader]   {k}: {type(v).__name__} = {v if not isinstance(v, dict) else dict(v)}")
+        
+        # First, parse the Style Import input (e.g., from Moser Styles Full "Image Loras")
+        style_import = kwargs.get("Style Import", None)
+        if style_import:
+            parsed_loras = parse_lora_string(style_import)
+            for lora_info in parsed_loras:
+                lora_name = lora_info['name']
+                weight = lora_info['weight']
+                
+                # Find the actual lora file
+                lora_file = get_lora_by_filename(lora_name, log_node=self.NAME)
+                if lora_file is None:
+                    print(f"[MoserPowerLoraLoader] Warning: LoRA from string not found: {lora_name}")
+                    continue
+                
+                lora_config = {
+                    "name": lora_file,
+                    "filename": os.path.basename(lora_file),
+                    "strength": round(weight, 3),
+                    "source": "lora_string",
+                    "random": False,
+                }
+                stack.append(lora_config)
+                print(f"[MoserPowerLoraLoader] Added from string: {lora_config['filename']} at {weight:.3f}")
+        
+        # Then process UI-added loras
         for key, value in kwargs.items():
             key_upper = key.upper()
             # Look for lora inputs from the UI (format: lora_1, lora_2, etc.)

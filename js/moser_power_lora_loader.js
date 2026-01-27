@@ -180,48 +180,135 @@ app.registerExtension({
       });
     };
     
-    nodeType.prototype.buildLoraMenu = function(loras) {
-      // Group loras by folder
-      const folders = {};
-      const rootLoras = [];
+    nodeType.prototype.buildLoraMenu = function(loras, forWidget = null) {
+      // Build a nested tree structure from lora paths
+      const tree = {};
       
       for (const lora of loras) {
         const parts = lora.split(/[\/\\]/);
+        let current = tree;
+        
+        // Navigate/create nested structure
+        for (let i = 0; i < parts.length - 1; i++) {
+          const folder = parts[i];
+          if (!current[folder]) {
+            current[folder] = { __files: [], __folders: {} };
+          }
+          current = current[folder].__folders;
+        }
+        
+        // Add the file to the deepest folder
+        const filename = parts[parts.length - 1];
         if (parts.length === 1) {
-          rootLoras.push(lora);
+          // Root level file
+          if (!tree.__root) tree.__root = [];
+          tree.__root.push({ name: filename, path: lora });
         } else {
-          const folder = parts[0];
-          if (!folders[folder]) folders[folder] = [];
-          folders[folder].push(lora);
+          // Get the parent folder
+          let parent = tree;
+          for (let i = 0; i < parts.length - 2; i++) {
+            parent = parent[parts[i]].__folders;
+          }
+          const parentFolder = parts[parts.length - 2];
+          parent[parentFolder].__files.push({ name: filename, path: lora });
         }
       }
       
-      const items = [];
+      const node = this;
       
-      // Add folders as submenus
-      for (const [folder, folderLoras] of Object.entries(folders).sort()) {
-        items.push({
-          content: `📁 ${folder}`,
-          has_submenu: true,
-          callback: () => {},
-          submenu: {
-            options: folderLoras.map(lora => ({
-              content: lora.split(/[\/\\]/).pop(),
-              callback: () => this.addLoraWidget({ lora })
-            }))
+      // Recursively build menu items from tree
+      const buildMenuFromTree = (treeNode, isRoot = false) => {
+        const items = [];
+        
+        // Get folders and files at this level
+        const folders = [];
+        const files = isRoot && treeNode.__root ? [...treeNode.__root] : [];
+        
+        for (const [key, value] of Object.entries(treeNode)) {
+          if (key === '__root') continue;
+          if (key === '__files' || key === '__folders') continue;
+          folders.push({ name: key, data: value });
+        }
+        
+        // Sort folders alphabetically
+        folders.sort((a, b) => a.name.localeCompare(b.name));
+        
+        // Add folders first
+        for (const folder of folders) {
+          const subItems = [];
+          
+          // Add subfolders
+          if (folder.data.__folders) {
+            const subFolderItems = buildMenuFromTree(folder.data.__folders);
+            subItems.push(...subFolderItems);
           }
-        });
-      }
+          
+          // Add files in this folder
+          if (folder.data.__files && folder.data.__files.length > 0) {
+            // Sort files
+            folder.data.__files.sort((a, b) => a.name.localeCompare(b.name));
+            
+            // Add separator if there are subfolders
+            if (subItems.length > 0) {
+              subItems.push(null); // separator
+            }
+            
+            for (const file of folder.data.__files) {
+              const displayName = file.name.replace('.safetensors', '');
+              subItems.push({
+                content: displayName,
+                callback: forWidget 
+                  ? () => { forWidget.value.lora = file.path; node.setDirtyCanvas(true, true); }
+                  : () => node.addLoraWidget({ lora: file.path })
+              });
+            }
+          }
+          
+          // Count total items in this folder (for display)
+          const countItems = (node) => {
+            let count = node.__files ? node.__files.length : 0;
+            if (node.__folders) {
+              for (const sub of Object.values(node.__folders)) {
+                count += countItems(sub);
+              }
+            }
+            return count;
+          };
+          const itemCount = countItems(folder.data);
+          
+          items.push({
+            content: `📁 ${folder.name}`,
+            has_submenu: true,
+            callback: () => {},
+            submenu: {
+              options: subItems
+            }
+          });
+        }
+        
+        // Add root files (only at root level)
+        if (isRoot && files.length > 0) {
+          files.sort((a, b) => a.name.localeCompare(b.name));
+          
+          if (items.length > 0) {
+            items.push(null); // separator
+          }
+          
+          for (const file of files) {
+            const displayName = file.name.replace('.safetensors', '');
+            items.push({
+              content: displayName,
+              callback: forWidget 
+                ? () => { forWidget.value.lora = file.path; node.setDirtyCanvas(true, true); }
+                : () => node.addLoraWidget({ lora: file.path })
+            });
+          }
+        }
+        
+        return items;
+      };
       
-      // Add root loras
-      for (const lora of rootLoras.sort()) {
-        items.push({
-          content: lora,
-          callback: () => this.addLoraWidget({ lora })
-        });
-      }
-      
-      return items;
+      return buildMenuFromTree(tree, true);
     };
     
     nodeType.prototype.addLoraWidget = function(config = {}) {
@@ -351,9 +438,9 @@ app.registerExtension({
       ctx.textAlign = "center";
       
       if (value.random) {
-        // Random mode - range display
+        // Random mode - range display - always use "to" for consistency
         ctx.fillStyle = value.on ? "#c8b8e8" : "#807090";
-        ctx.fillText(`${value.strengthMin.toFixed(2)}-${value.strengthMax.toFixed(2)}`, strengthX + strengthWidth/2, midY);
+        ctx.fillText(`${value.strengthMin.toFixed(2)} to ${value.strengthMax.toFixed(2)}`, strengthX + strengthWidth/2, midY);
       } else {
         // Fixed mode - single value
         ctx.fillStyle = value.on ? LiteGraph.WIDGET_TEXT_COLOR : "#666";
@@ -435,14 +522,29 @@ app.registerExtension({
       // Check strength area click - prompt for value
       if (localX >= strengthX && localX < strengthX + strengthWidth) {
         if (widget.value.random) {
-          // Prompt for range
-          const range = prompt("Enter min-max range (e.g., 0.5-1.0):", 
-            `${widget.value.strengthMin}-${widget.value.strengthMax}`);
+          // Prompt for range - use "to" as separator to handle negative numbers
+          const range = prompt("Enter min to max range (e.g., -4 to -1, or 0.5 to 1.0):", 
+            `${widget.value.strengthMin} to ${widget.value.strengthMax}`);
           if (range) {
-            const parts = range.split("-").map(s => parseFloat(s.trim()));
-            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-              widget.value.strengthMin = Math.min(parts[0], parts[1]);
-              widget.value.strengthMax = Math.max(parts[0], parts[1]);
+            // Parse range - support both "X to Y" and "X-Y" formats
+            let min, max;
+            if (range.includes(" to ")) {
+              const parts = range.split(" to ").map(s => parseFloat(s.trim()));
+              if (parts.length === 2) {
+                min = parts[0];
+                max = parts[1];
+              }
+            } else {
+              // Try regex for "number-number" including negatives like "-4--1"
+              const match = range.match(/^(-?\d*\.?\d+)\s*-\s*(-?\d*\.?\d+)$/);
+              if (match) {
+                min = parseFloat(match[1]);
+                max = parseFloat(match[2]);
+              }
+            }
+            if (min !== undefined && max !== undefined && !isNaN(min) && !isNaN(max)) {
+              widget.value.strengthMin = Math.min(min, max);
+              widget.value.strengthMax = Math.max(min, max);
               this.setDirtyCanvas(true, true);
             }
           }
@@ -508,27 +610,8 @@ app.registerExtension({
     
     nodeType.prototype.showLoraMenuForWidget = async function(widget) {
       const loras = await getLoras();
-      const menuItems = this.buildLoraMenu(loras);
-      
-      // Override callbacks to update this widget instead of adding new
-      const updateCallbacks = (items) => {
-        for (const item of items) {
-          if (item.submenu?.options) {
-            updateCallbacks(item.submenu.options);
-          } else if (item.callback) {
-            const lora = item.content;
-            item.callback = () => {
-              // Find the full lora path
-              const fullPath = loras.find(l => l.endsWith(lora) || l === lora);
-              if (fullPath) {
-                widget.value.lora = fullPath;
-                this.setDirtyCanvas(true, true);
-              }
-            };
-          }
-        }
-      };
-      updateCallbacks(menuItems);
+      // Pass widget to buildLoraMenu so it updates this widget instead of adding new
+      const menuItems = this.buildLoraMenu(loras, widget);
       
       new LiteGraph.ContextMenu(menuItems, {
         event: window.event,

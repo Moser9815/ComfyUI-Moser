@@ -11,23 +11,45 @@ console.log("%c[MoserStylesFull] ===== SCRIPT LOADED =====", "color: green; font
 console.log("[MoserStylesFull] app object:", app);
 console.log("[MoserStylesFull] api object:", api);
 
+const RANDOM_HISTORY_SIZE = 30;
+
 /**
- * Generate a random integer between min and max (inclusive)
+ * Generate a random integer between min and max (inclusive),
+ * avoiding recently used values tracked in the history array.
  */
-function randomInRange(min, max) {
+function randomInRange(min, max, history) {
     if (min >= max) return min;
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+
+    const range = max - min + 1;
+
+    if (history) {
+        const effectiveBuffer = Math.min(RANDOM_HISTORY_SIZE, range - 1);
+        const avoid = new Set(history.slice(-effectiveBuffer));
+        let result, attempts = 0;
+        do {
+            result = Math.floor(Math.random() * range) + min;
+            attempts++;
+        } while (avoid.has(result) && attempts < 100);
+
+        history.push(result);
+        if (history.length > RANDOM_HISTORY_SIZE) {
+            history.splice(0, history.length - RANDOM_HISTORY_SIZE);
+        }
+        return result;
+    }
+
+    return Math.floor(Math.random() * range) + min;
 }
 
 /**
  * Calculate the next prompt number based on mode
  */
-function calculateNextNumber(mode, current, min, max) {
+function calculateNextNumber(mode, current, min, max, history) {
     console.log(`[MoserStylesFull] calculateNextNumber: mode=${mode}, current=${current}, min=${min}, max=${max}`);
     let result;
     switch (mode) {
         case "Random":
-            result = randomInRange(min, max);
+            result = randomInRange(min, max, history);
             break;
         case "Increment":
             result = current >= max ? min : current + 1;
@@ -165,61 +187,62 @@ app.registerExtension({
     
     async setup() {
         console.log("%c[MoserStylesFull] Extension setup() called", "color: orange; font-weight: bold");
-        
-        // Log all available API events
+
         console.log("[MoserStylesFull] Setting up API event listeners...");
-        
+
+        // Track our nodes that are part of the current execution.
+        // We use this because the "executed" event only fires for OUTPUT_NODE nodes,
+        // so MoserStylesFull (non-display) never gets it. Instead we use "executing"
+        // which fires for ALL nodes, and the null-detail signal for execution complete.
+        const pendingNodes = new Set();
+
         api.addEventListener("execution_start", (e) => {
             console.log("%c[MoserStylesFull] EVENT: execution_start", "color: cyan", e.detail);
+            pendingNodes.clear();
         });
-        
-        // Track which MoserStylesFull nodes are currently executing
-        let executingMoserNodes = new Set();
-        
+
         api.addEventListener("executing", (e) => {
-            console.log("%c[MoserStylesFull] EVENT: executing", "color: cyan", e.detail);
-            
-            // Check if it's our node starting
-            if (e.detail) {
-                const node = app.graph?._nodes?.find(n => n.id === Number(e.detail));
-                if (node?.type === "MoserStylesFull") {
-                    console.log("%c[MoserStylesFull] OUR NODE IS EXECUTING!", "color: red; font-weight: bold");
-                    console.log("[MoserStylesFull] Current widget values:", getWidgetValues(node));
-                    executingMoserNodes.add(node.id);
+            // e.detail may be a raw node ID string/null (older ComfyUI)
+            // or an object { node: "id", ... } (newer ComfyUI). Handle both.
+            const nodeId = (typeof e.detail === "object" && e.detail !== null)
+                ? e.detail.node
+                : e.detail;
+
+            if (nodeId) {
+                const node = app.graph?.getNodeById(Number(nodeId));
+                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay")) {
+                    console.log("%c[MoserStylesFull] OUR NODE IS EXECUTING!", "color: red; font-weight: bold", {
+                        nodeId: node.id,
+                        type: node.type,
+                        widgets: getWidgetValues(node)
+                    });
+                    // Values are already serialized at this point, safe to track
+                    pendingNodes.add(node);
                 }
             } else {
-                // e.detail is null means execution finished
-                // Process all nodes that were executing
-                console.log("[MoserStylesFull] Execution finished, processing nodes:", Array.from(executingMoserNodes));
-                for (const nodeId of executingMoserNodes) {
-                    const node = app.graph?._nodes?.find(n => n.id === nodeId);
-                    if (node) {
-                        console.log(`%c[MoserStylesFull] Processing post-execution for node ${nodeId}`, "color: lime");
-                        handleNodeExecuted(node);
-                    }
-                }
-                executingMoserNodes.clear();
-            }
-        });
-        
-        api.addEventListener("executed", (e) => {
-            console.log("%c[MoserStylesFull] EVENT: executed", "color: cyan", e.detail);
-            
-            // The executed event contains the node ID
-            const nodeId = e.detail?.node;
-            if (nodeId) {
-                const node = app.graph?._nodes?.find(n => n.id === Number(nodeId));
-                if (node?.type === "MoserStylesFull") {
-                    console.log("%c[MoserStylesFull] OUR NODE FINISHED EXECUTING!", "color: green; font-weight: bold");
+                // null detail = execution finished - update all our nodes that ran
+                console.log(`%c[MoserStylesFull] Execution finished. Pending nodes to update: ${pendingNodes.size}`, "color: lime; font-weight: bold");
+                for (const node of pendingNodes) {
                     handleNodeExecuted(node);
                 }
+                pendingNodes.clear();
             }
         });
-        
+
+        // Also handle cached executions - our node may be cached if IS_CHANGED
+        // somehow doesn't force re-execution
         api.addEventListener("execution_cached", (e) => {
             console.log("%c[MoserStylesFull] EVENT: execution_cached", "color: cyan", e.detail);
+            const cachedNodes = e.detail?.nodes ?? [];
+            for (const nodeId of cachedNodes) {
+                const node = app.graph?.getNodeById(Number(nodeId));
+                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay")) {
+                    console.log(`%c[MoserStylesFull] Our node ${node.id} was cached, adding to pending`, "color: yellow");
+                    pendingNodes.add(node);
+                }
+            }
         });
-        
+
         console.log("[MoserStylesFull] Extension setup complete!");
     }
 });
@@ -276,7 +299,12 @@ function setupNodeWidgets(node) {
     
     // Store widget references on node for easy access
     node._moserWidgets = { modeWidget, prevWidget, nextWidget, minWidget, maxWidget };
-    
+
+    // History buffer to prevent random repeats
+    if (!node._moserHistory) {
+        node._moserHistory = [];
+    }
+
     // Flag to prevent recursive callbacks
     node._moserUpdating = false;
     
@@ -297,8 +325,8 @@ function setupNodeWidgets(node) {
             const current = nextWidget.value;
             const min = minWidget.value;
             const max = maxWidget.value;
-            const newValue = calculateNextNumber(value, current, min, max);
-            
+            const newValue = calculateNextNumber(value, current, min, max, node._moserHistory);
+
             console.log(`[MoserStylesFull] Setting next_prompt: ${current} -> ${newValue}`);
             nextWidget.value = newValue;
         }
@@ -356,7 +384,7 @@ function handleNodeExecuted(node) {
     
     // Calculate new next_prompt for non-Manual modes
     if (mode !== "Manual") {
-        const newNext = calculateNextNumber(mode, usedPrompt, min, max);
+        const newNext = calculateNextNumber(mode, usedPrompt, min, max, node._moserHistory);
         console.log(`[MoserStylesFull] Updating next_prompt: ${usedPrompt} -> ${newNext}`);
         w.nextWidget.value = newNext;
     }

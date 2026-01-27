@@ -199,6 +199,8 @@ class MoserStylesFull:
             print("[MoserStylesFull] No styles loaded")
             return empty_result
         
+        print(f"[MoserStylesFull] Python received: mode={mode}, previous_prompt={previous_prompt}, next_prompt={next_prompt}, min={minimum}, max={maximum}")
+
         # Use next_prompt as the selected number
         selected_number = next_prompt
         
