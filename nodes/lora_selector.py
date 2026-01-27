@@ -27,7 +27,7 @@ class MoserLoRASelector:
     RETURN_TYPES = ("STRING", "STRING", "STRING")
     RETURN_NAMES = ("Combined", "Lora", "Positive")
     FUNCTION = "generate_strings"
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/LoRA"
 
     # Add this class attribute to identify it as a LoRA node
     TYPES = ["LoRA"]

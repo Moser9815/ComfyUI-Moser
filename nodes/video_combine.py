@@ -507,7 +507,7 @@ class MoserVideoCombine:
     RETURN_TYPES = ("VHS_FILENAMES",)
     RETURN_NAMES = ("Filenames",)
     OUTPUT_NODE = True
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Video"
     FUNCTION = "combine_video"
 
     def combine_video(

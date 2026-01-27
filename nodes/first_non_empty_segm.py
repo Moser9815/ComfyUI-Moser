@@ -20,7 +20,7 @@ class MoserFirstNonEmptySegs:
 
     RETURN_TYPES = ("SEGS",)
     FUNCTION = "process"
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     def process(self, segs_1, segs_2=None, segs_3=None):
         # Check each segs in order and return the first non-empty one

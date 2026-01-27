@@ -76,7 +76,7 @@ class SaveImageWithMetadata:
     RETURN_TYPES = ()
     FUNCTION = "save_image"
     OUTPUT_NODE = True
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     def save_image(self, images, name, destination, plot, extension, Stage_One, Sampler, 
                   Scheduler, Stage_Two=None, steps=20, cfg=7.0, positive="", negative="", 

@@ -19,7 +19,7 @@ class MoserImageFallback:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "process"
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     def process(self, **kwargs):
         # Get the inputs from kwargs, with None as default

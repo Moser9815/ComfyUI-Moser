@@ -26,7 +26,7 @@ class MoserPositiveTextEmbed:
     RETURN_TYPES = ("CONDITIONING",)
     RETURN_NAMES = ("Positive",)
     FUNCTION = "encode"
-    CATEGORY = "Moser/Conditioning"
+    CATEGORY = "Moser/Text"
     
     def encode(
         self,
@@ -71,7 +71,7 @@ class MoserNegativeTextEmbed:
     RETURN_TYPES = ("CONDITIONING",)
     RETURN_NAMES = ("Negative",)
     FUNCTION = "encode"
-    CATEGORY = "Moser/Conditioning"
+    CATEGORY = "Moser/Text"
     
     def encode(
         self,

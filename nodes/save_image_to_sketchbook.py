@@ -24,7 +24,7 @@ class SaveImageToSketchbook:
     FUNCTION = "save_image"
     OUTPUT_NODE = True
 
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     @staticmethod
     def save_image(image, name, plot, destination, prompt=None, extra_pnginfo=None):
@@ -101,7 +101,7 @@ class PreviewUpdate:
     RETURN_TYPES = ()
     FUNCTION = "save_preview"
     OUTPUT_NODE = True
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     def save_preview(self, images, destination, pass_type, prompt=None, extra_pnginfo=None):
         # Define the base directories

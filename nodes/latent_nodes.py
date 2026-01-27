@@ -18,7 +18,7 @@ class MoserSetLatentNoiseMask:
     RETURN_TYPES = ("LATENT", "STRING")
     RETURN_NAMES = ("LATENT", "STATUS")
     FUNCTION = "set_mask"
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Latent"
 
     def set_mask(self, samples, mask=None):
         s = samples.copy()
@@ -67,7 +67,7 @@ class MoserSetLatentNoiseMaskWithStatus:
     
     RETURN_TYPES = ("LATENT", "STRING")
     FUNCTION = "set_mask"
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Latent"
     OUTPUT_NODE = True
     OUTPUT_IS_LIST = (False, True)
 

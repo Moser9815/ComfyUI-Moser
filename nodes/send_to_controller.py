@@ -20,7 +20,7 @@ class SendToController:
     RETURN_TYPES = ()
     FUNCTION = "save_images"
     OUTPUT_NODE = True
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Image"
 
     def save_images(self, images, filename):
         # Ensure filename doesn't include extension

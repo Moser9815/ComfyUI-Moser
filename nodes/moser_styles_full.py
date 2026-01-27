@@ -131,7 +131,7 @@ class MoserStylesFull:
             }
         }
 
-    CATEGORY = "Moser"
+    CATEGORY = "Moser/Styles"
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "INT", "STRING")
     RETURN_NAMES = ("Positive", "Negative", "PDXL Positive", "PDXL Negative", "Motion Prompt", "Image Loras", "Motion Loras High", "Motion Loras Low", "Prompt Number", "Prompt Name")
     FUNCTION = "load_style"
