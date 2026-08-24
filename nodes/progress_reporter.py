@@ -23,7 +23,7 @@ except ImportError:
 VIEWER_URL = "http://127.0.0.1:3001/api/comfy-progress"
 
 # Preview storage - use absolute path to Viewer's public folder
-PREVIEW_DIR = r"C:\Users\rober\OneDrive\Documents\Playground\Viewer\public\previews"
+PREVIEW_DIR = r"C:\Users\rober\Playground\Apps\Viewer\public\previews"
 MAX_PREVIEWS = 9
 
 
@@ -83,51 +83,6 @@ def send_progress(data: dict) -> bool:
         return False
 
 
-class MoserProgressStart:
-    """
-    Place at the start of your workflow to mark the beginning of a generation.
-    Connect to your first node to ensure it runs first.
-    """
-    
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "workflow_name": ("STRING", {"default": "Generation", "multiline": False}),
-                "total_stages": ("INT", {"default": 1, "min": 1, "max": 10}),
-            },
-            "optional": {
-                "any_input": ("*",),  # Pass-through to ensure execution order
-            },
-        }
-    
-    RETURN_TYPES = ("*",)
-    RETURN_NAMES = ("passthrough",)
-    FUNCTION = "report_start"
-    CATEGORY = "Moser/Progress"
-    
-    def report_start(self, workflow_name: str, total_stages: int, any_input=None):
-        print(f"[MoserProgress] === WORKFLOW START: {workflow_name} ({total_stages} stages) ===")
-        
-        # Clear old previews at workflow start
-        ensure_preview_dir()
-        pattern = os.path.join(PREVIEW_DIR, "preview_*.jpg")
-        for f in glob.glob(pattern):
-            try:
-                os.remove(f)
-            except:
-                pass
-        print(f"[MoserProgress] Cleared preview directory")
-        
-        send_progress({
-            "event": "workflow_start",
-            "workflow_name": workflow_name,
-            "total_stages": total_stages,
-            "timestamp": time.time(),
-        })
-        return (any_input,)
-
-
 class MoserProgressStage:
     """
     Place after each KSampler to report stage completion.
@@ -165,37 +120,6 @@ class MoserProgressStage:
             "timestamp": time.time(),
         })
         return (latent,)
-
-
-class MoserProgressEnd:
-    """
-    Place at the end of your workflow to mark completion.
-    Connect to your final output node.
-    """
-    
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {},
-            "optional": {
-                "any_input": ("*",),  # Accept any input type
-                "message": ("STRING", {"default": "Complete", "multiline": False}),
-            }
-        }
-    
-    RETURN_TYPES = ("*",)
-    RETURN_NAMES = ("passthrough",)
-    FUNCTION = "report_end"
-    CATEGORY = "Moser/Progress"
-    
-    def report_end(self, any_input=None, message: str = "Complete"):
-        print(f"[MoserProgress] === WORKFLOW END: {message} ===")
-        send_progress({
-            "event": "workflow_end",
-            "message": message,
-            "timestamp": time.time(),
-        })
-        return (any_input,)
 
 
 class MoserPreviewCapture:
@@ -277,15 +201,11 @@ class MoserPreviewCapture:
 
 # Node mappings for ComfyUI
 NODE_CLASS_MAPPINGS = {
-    "MoserProgressStart": MoserProgressStart,
     "MoserProgressStage": MoserProgressStage,
-    "MoserProgressEnd": MoserProgressEnd,
     "MoserPreviewCapture": MoserPreviewCapture,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "MoserProgressStart": "Moser Progress Start",
     "MoserProgressStage": "Moser Progress Stage",
-    "MoserProgressEnd": "Moser Progress End",
     "MoserPreviewCapture": "Moser Preview Capture",
 }

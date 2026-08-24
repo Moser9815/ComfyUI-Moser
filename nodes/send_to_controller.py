@@ -5,7 +5,7 @@ import numpy as np
 
 class SendToController:
     def __init__(self):
-        self.output_dir = r"C:\Users\rober\OneDrive\Documents\Playground\Controller\images"
+        self.output_dir = r"C:\Users\rober\Playground\Controller\images"
         os.makedirs(self.output_dir, exist_ok=True)
         
     @classmethod

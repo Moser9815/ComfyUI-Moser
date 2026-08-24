@@ -28,6 +28,7 @@ import copy
 
 import folder_paths
 from comfy.utils import ProgressBar
+from .progress_reporter import send_progress
 
 # ============================================================================
 # Logger setup
@@ -387,10 +388,10 @@ class MoserVideoCombine:
     """
     
     # Playground Videos base directory
-    PLAYGROUND_VIDEOS_DIR = r"C:\Users\rober\OneDrive\Documents\Playground\Videos"
+    PLAYGROUND_VIDEOS_DIR = r"C:\Users\rober\Playground\Videos"
     
     # Path to the styles JSON file (same as MoserStylesFull)
-    STYLES_FILE = Path(r"C:\Users\rober\OneDrive\Documents\Playground\Styles\styles.json")
+    STYLES_FILE = Path(r"C:\Users\rober\Playground\Styles\styles.json")
     
     def _get_prompts_from_moser_styles_full(
         self, 
@@ -841,6 +842,16 @@ class MoserVideoCombine:
             except Exception as e:
                 logger.warn(f"Could not copy video to New folder: {e}")
         
+        # --- Progress End: notify viewer that generation is complete ---
+        try:
+            send_progress({
+                "event": "workflow_end",
+                "message": "Complete",
+                "timestamp": time.time(),
+            })
+        except Exception as e:
+            logger.warning(f"[MoserProgress] Error sending workflow_end: {e}")
+
         preview = {
             "filename": file,
             "subfolder": preview_subfolder,

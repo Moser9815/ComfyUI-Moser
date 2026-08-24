@@ -146,7 +146,7 @@ app.registerExtension({
             };
         }
         
-        if (nodeData.name !== "MoserStylesFull" && nodeData.name !== "MoserStylesFullDisplay") return;
+        if (nodeData.name !== "MoserStylesFull" && nodeData.name !== "MoserStylesFullDisplay" && nodeData.name !== "MoserStylesPipe") return;
         
         console.log("%c[MoserStylesFull] Found our node! Setting up hooks...", "color: blue; font-weight: bold");
         
@@ -210,7 +210,7 @@ app.registerExtension({
 
             if (nodeId) {
                 const node = app.graph?.getNodeById(Number(nodeId));
-                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay")) {
+                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay" || node.type === "MoserStylesPipe")) {
                     console.log("%c[MoserStylesFull] OUR NODE IS EXECUTING!", "color: red; font-weight: bold", {
                         nodeId: node.id,
                         type: node.type,
@@ -236,7 +236,7 @@ app.registerExtension({
             const cachedNodes = e.detail?.nodes ?? [];
             for (const nodeId of cachedNodes) {
                 const node = app.graph?.getNodeById(Number(nodeId));
-                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay")) {
+                if (node && (node.type === "MoserStylesFull" || node.type === "MoserStylesFullDisplay" || node.type === "MoserStylesPipe")) {
                     console.log(`%c[MoserStylesFull] Our node ${node.id} was cached, adding to pending`, "color: yellow");
                     pendingNodes.add(node);
                 }
@@ -384,6 +384,16 @@ function handleNodeExecuted(node) {
     
     // Calculate new next_prompt for non-Manual modes
     if (mode !== "Manual") {
+        // BUG FIX: Add the USED prompt to history before generating new one
+        // This prevents the same number from being selected again soon
+        if (mode === "Random" && !node._moserHistory.includes(usedPrompt)) {
+            node._moserHistory.push(usedPrompt);
+            // Trim history if too long
+            if (node._moserHistory.length > RANDOM_HISTORY_SIZE) {
+                node._moserHistory.splice(0, node._moserHistory.length - RANDOM_HISTORY_SIZE);
+            }
+            console.log(`[MoserStylesFull] Added used prompt ${usedPrompt} to history. History size: ${node._moserHistory.length}`);
+        }
         const newNext = calculateNextNumber(mode, usedPrompt, min, max, node._moserHistory);
         console.log(`[MoserStylesFull] Updating next_prompt: ${usedPrompt} -> ${newNext}`);
         w.nextWidget.value = newNext;

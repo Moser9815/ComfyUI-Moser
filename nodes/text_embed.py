@@ -16,13 +16,13 @@ class MoserPositiveTextEmbed:
         return {
             "required": {
                 "clip": ("CLIP",),
-                "text": ("STRING", {"default": "", "multiline": False}),
+                "text": ("STRING", {"default": "", "multiline": True, "dynamicPrompts": True}),
             },
             "optional": {
                 "string_input": ("STRING", {"forceInput": True}),
             },
         }
-    
+
     RETURN_TYPES = ("CONDITIONING",)
     RETURN_NAMES = ("Positive",)
     FUNCTION = "encode"
@@ -61,13 +61,13 @@ class MoserNegativeTextEmbed:
         return {
             "required": {
                 "clip": ("CLIP",),
-                "text": ("STRING", {"default": "", "multiline": False}),
+                "text": ("STRING", {"default": "", "multiline": True, "dynamicPrompts": True}),
             },
             "optional": {
                 "string_input": ("STRING", {"forceInput": True}),
             },
         }
-    
+
     RETURN_TYPES = ("CONDITIONING",)
     RETURN_NAMES = ("Negative",)
     FUNCTION = "encode"

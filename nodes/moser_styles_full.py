@@ -17,9 +17,12 @@ The mode logic is handled by the companion JavaScript file (js/moser_styles_full
 """
 
 import json
+import time
+import glob
 from pathlib import Path
 import folder_paths
 import os
+from .progress_reporter import send_progress, ensure_preview_dir, PREVIEW_DIR
 
 
 class MoserStylesFull:
@@ -64,7 +67,7 @@ class MoserStylesFull:
     )
     
     # Path to the styles JSON file
-    STYLES_FILE = Path(r"C:\Users\rober\OneDrive\Documents\Playground\Styles\styles.json")
+    STYLES_FILE = Path(r"C:\Users\rober\Playground\Styles\styles.json")
 
     def __init__(self):
         self.data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
@@ -191,8 +194,25 @@ class MoserStylesFull:
         Uses next_prompt as the prompt number to load.
         The JS will update previous_prompt to this value and calculate a new next_prompt after execution.
         """
+        # --- Progress Start: clear previews and notify viewer ---
+        try:
+            ensure_preview_dir()
+            pattern = os.path.join(PREVIEW_DIR, "preview_*.jpg")
+            for f in glob.glob(pattern):
+                try:
+                    os.remove(f)
+                except:
+                    pass
+            send_progress({
+                "event": "workflow_start",
+                "workflow_name": "Generation",
+                "timestamp": time.time(),
+            })
+        except Exception as e:
+            print(f"[MoserProgress] Error sending workflow_start: {e}")
+
         empty_result = ("", "", "", "", "", "", "", "", 0, "")
-        
+
         # Load styles from JSON
         styles = self._load_styles()
         if not styles:

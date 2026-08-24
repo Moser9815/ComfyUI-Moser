@@ -31,7 +31,7 @@ class SaveImageToSketchbook:
         # Define the base directories
         base_dirs = {
             "Sketchbook": r"C:\Users\rober\OneDrive\Documents\Sketchbook",
-            "Playground": r"C:\Users\rober\OneDrive\Documents\Playground"
+            "Playground": r"C:\Users\rober\Playground"
         }
 
         # Select the base directory based on the destination
@@ -107,7 +107,7 @@ class PreviewUpdate:
         # Define the base directories
         base_dirs = {
             "Sketchbook": r"C:\Users\rober\OneDrive\Documents\Sketchbook",
-            "Playground": r"C:\Users\rober\OneDrive\Documents\Playground"
+            "Playground": r"C:\Users\rober\Playground"
         }
 
         # Select the base directory based on the destination
